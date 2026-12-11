@@ -1,0 +1,35 @@
+# Bytecode y cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+
+# Entornos virtuales
+venv/
+.venv/
+env/
+ENV/
+
+# Compilación de PyInstaller
+build/
+dist/
+*.manifest
+# AuroraViewer.spec se conserva en el repo; se ignoran otros .spec generados
+*.spec
+!AuroraViewer.spec
+
+# Configuración local del usuario
+config.json
+
+# Archivos temporales y de sistema
+*.log
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
