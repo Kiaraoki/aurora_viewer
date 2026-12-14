@@ -16,6 +16,7 @@ Estructura del paquete
     ├── core/
     │   ├── audio.py        -> Estado de volumen y puente de audio WASAPI.
     │   ├── capture.py      -> Apertura del dispositivo de video y hilo de captura.
+    │   ├── color.py        -> Conversión de color YUY2 a BGRA (rango y matriz).
     │   └── devices.py      -> Enumeración de dispositivos de video y audio.
     ├── render/
     │   ├── opengl.py       -> Carga de opengl32.dll, constantes GL y textura de video.
@@ -25,10 +26,18 @@ Estructura del paquete
     ├── viewer/
     │   └── session.py      -> Ventana GLFW del visor, eventos y bucle principal.
     └── ui/
-        └── launcher.py     -> Ventana de configuración (Tkinter).
+        ├── advanced_dialog.py -> Diálogo modal de opciones avanzadas de color.
+        └── launcher.py        -> Ventana de configuración (Tkinter).
 """
 
-from aurora_viewer.constants import APP_NAME, APP_VERSION
+import os
+
+# La captura usa Media Foundation (MSMF). Sin esta variable, OpenCV activa las
+# transformaciones por hardware de MSMF y abrir la capturadora tarda más de
+# 10 segundos. Tiene que definirse antes de que cualquier módulo importe cv2.
+os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
+
+from aurora_viewer.constants import APP_NAME, APP_VERSION  # noqa: E402
 
 __all__ = ["APP_NAME", "APP_VERSION"]
 __version__ = APP_VERSION

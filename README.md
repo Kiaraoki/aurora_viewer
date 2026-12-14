@@ -33,14 +33,17 @@ aurora_viewer/
 ├── core/
 │   ├── devices.py          Enumeración de dispositivos de video/audio
 │   ├── audio.py            AudioState + puente WASAPI
-│   └── capture.py          Apertura de la capturadora, YUY2→BGRA, FrameGrabber
+│   ├── color.py            Conversión YUY2→BGRA (rango y matriz de color)
+│   └── capture.py          Apertura de la capturadora y FrameGrabber
 ├── render/
 │   ├── opengl.py           opengl32.dll, constantes GL, VideoTexture
 │   ├── primitives.py       Rectángulos, círculos, ícono de altavoz, texto bitmap
 │   ├── overlay.py          Barra de volumen: geometría, animación, dibujo
 │   └── video.py            Dibujo del fotograma con relación de aspecto
 ├── viewer/session.py       Ventana GLFW, eventos y bucle principal
-└── ui/launcher.py          Ventana de configuración (Tkinter)
+└── ui/
+    ├── launcher.py         Ventana de configuración (Tkinter)
+    └── advanced_dialog.py  Diálogo de opciones avanzadas de color
 ```
 
 ## Dónde hacer cambios habituales
@@ -52,7 +55,16 @@ aurora_viewer/
 | Aspecto de la barra de volumen           | `render/overlay.py`        |
 | Atajos de teclado y ratón                | `viewer/session.py`        |
 | Controles de la ventana de configuración | `ui/launcher.py`           |
-| Conversión de color de la captura        | `core/capture.py`          |
+| Conversión de color de la captura        | `core/color.py`            |
+
+## Opciones avanzadas
+
+En la ventana de configuración hay un enlace **Opciones avanzadas...** con dos ajustes pensados para resolver diferencias de color o negros aplastados según la capturadora o consola:
+
+- **Rango de color de entrada** (`Limitado (16-235)` por defecto, o `Completo (0-255)`): ajusta cómo se interpretan los niveles de negro y blanco que entrega la capturadora.
+- **Matriz de color** (`BT.709 (HD)` por defecto, o `BT.601 (SD)`): fórmula de conversión YCbCr→RGB.
+
+Los cambios se aplican al abrir la capturadora; pulsa **Guardar opciones** en la ventana principal si quieres conservarlos en `config.json`.
 
 ## Controles del visor
 

@@ -1,7 +1,11 @@
 """
 Enumeración de dispositivos de captura.
 
-    - Video: dispositivos DirectShow (vía cv2_enumerate_cameras).
+    - Video: dispositivos Media Foundation / MSMF (vía cv2_enumerate_cameras).
+      Se usa MSMF y no DirectShow porque el backend DirectShow de OpenCV ignora
+      CAP_PROP_CONVERT_RGB=0 y entrega BGR ya convertido como rango limitado,
+      lo que aplasta los negros cuando la capturadora envía rango completo.
+      Con MSMF recibimos el YUY2 crudo y la conversión la hace core/color.py.
     - Audio: entradas disponibles bajo la API WASAPI de Windows.
 """
 
@@ -20,12 +24,12 @@ def get_wasapi_hostapi_index():
 
 def list_video_devices():
     """
-    Enumera los dispositivos de captura de video disponibles en DirectShow.
+    Enumera los dispositivos de captura de video disponibles en Media Foundation.
 
     Devuelve una lista de diccionarios: {"index": int, "backend": int, "name": str}
     """
     devices = []
-    for cam in enumerate_cameras(cv2.CAP_DSHOW):
+    for cam in enumerate_cameras(cv2.CAP_MSMF):
         devices.append({
             "index": cam.index,
             "backend": cam.backend,

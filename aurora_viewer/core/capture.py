@@ -1,9 +1,9 @@
 """
 Captura de video.
 
-    - open_capture_device(): abre la capturadora por DirectShow en formato YUY2 crudo.
-    - convert_yuy2_full_range_bgra(): convierte YUY2 a BGRA en rango completo.
+    - open_capture_device(): abre la capturadora por Media Foundation en formato YUY2 crudo.
     - FrameGrabber: hilo dedicado que lee y convierte fotogramas con doble búfer.
+      La conversión YUY2 -> BGRA la realiza core/color.py según el rango y matriz elegidos.
 """
 
 import threading
@@ -17,7 +17,10 @@ from aurora_viewer.constants import (
     CAPTURE_FOURCC,
     CAPTURE_RETRY_SLEEP,
     CAPTURE_STOP_TIMEOUT,
+    DEFAULT_COLOR_MATRIX,
+    DEFAULT_COLOR_RANGE,
 )
+from aurora_viewer.core.color import YUY2Converter
 
 
 def open_capture_device(cam_info, width, height, fps):
@@ -42,29 +45,9 @@ def open_capture_device(cam_info, width, height, fps):
     return cap
 
 
-def convert_yuy2_full_range_bgra(raw_frame, width, height, ycrcb_buf, bgr_buf, bgra_buf):
-    """
-    Convierte un fotograma YUY2 crudo a BGRA en rango completo reutilizando búferes.
-
-    YUY2 empaqueta 2 píxeles en 4 bytes: Y0 U Y1 V. Se reconstruye una imagen
-    YCrCb a resolución completa duplicando la crominancia y se convierte con OpenCV.
-    """
-    yuy2 = raw_frame.reshape(height, width, 2)
-    # Luminancia (Y) de cada píxel.
-    ycrcb_buf[:, :, 0] = yuy2[:, :, 0]
-    # Cr (V) se encuentra en los píxeles impares; se replica en ambos píxeles del par.
-    ycrcb_buf[:, 0::2, 1] = yuy2[:, 1::2, 1]
-    ycrcb_buf[:, 1::2, 1] = yuy2[:, 1::2, 1]
-    # Cb (U) se encuentra en los píxeles pares; se replica en ambos píxeles del par.
-    ycrcb_buf[:, 0::2, 2] = yuy2[:, 0::2, 1]
-    ycrcb_buf[:, 1::2, 2] = yuy2[:, 0::2, 1]
-    cv2.cvtColor(ycrcb_buf, cv2.COLOR_YCrCb2BGR, dst=bgr_buf)
-    cv2.cvtColor(bgr_buf, cv2.COLOR_BGR2BGRA, dst=bgra_buf)
-
-
 class FrameGrabber:
     """
-    Lee fotogramas de DirectShow en un hilo dedicado con doble búfer BGRA.
+    Lee fotogramas de la capturadora en un hilo dedicado con doble búfer BGRA.
 
     Uso desde el hilo de render:
         with grabber.lock:
@@ -73,8 +56,15 @@ class FrameGrabber:
     new_frame_event se activa cada vez que hay un fotograma nuevo.
     """
 
-    def __init__(self, cap, width, height):
-        """Inicializa los búferes preasignados y primitivas de sincronización de captura."""
+    def __init__(
+        self,
+        cap,
+        width,
+        height,
+        color_range=DEFAULT_COLOR_RANGE,
+        color_matrix=DEFAULT_COLOR_MATRIX,
+    ):
+        """Inicializa el conversor de color, los búferes preasignados y la sincronización."""
         self.cap = cap
         self.width = width
         self.height = height
@@ -84,8 +74,7 @@ class FrameGrabber:
         self.latest_frame = None
         self.frame_id = 0
         self.write_idx = 0
-        self.ycrcb_buf = np.empty((height, width, 3), dtype=np.uint8)
-        self.bgr_buf = np.empty((height, width, 3), dtype=np.uint8)
+        self.converter = YUY2Converter(width, height, color_range, color_matrix)
         self.bgra_buffers = [
             np.empty((height, width, 4), dtype=np.uint8),
             np.empty((height, width, 4), dtype=np.uint8),
@@ -106,11 +95,9 @@ class FrameGrabber:
                 continue
 
             if frame.size == expected_yuy2_size:
-                # Caso normal: YUY2 crudo -> conversión propia en rango completo.
+                # Caso normal: YUY2 crudo -> conversión propia según rango y matriz.
                 dst = self.bgra_buffers[self.write_idx]
-                convert_yuy2_full_range_bgra(
-                    frame, self.width, self.height, self.ycrcb_buf, self.bgr_buf, dst
-                )
+                self.converter.convert(frame, dst)
             elif frame.ndim == 3 and frame.shape[2] == 3:
                 # El driver ya entregó BGR.
                 dst = cv2.cvtColor(frame, cv2.COLOR_BGR2BGRA)

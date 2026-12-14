@@ -3,7 +3,7 @@ Sesión del visor: ventana GLFW, eventos de entrada y bucle de render.
 
 Flujo de ViewerSession.run()
 ----------------------------
-    1. Abrir la capturadora (DirectShow, YUY2).
+    1. Abrir la capturadora (Media Foundation, YUY2 crudo).
     2. Inicializar GLFW.
     3. Iniciar el puente de audio WASAPI (opcional).
     4. Ocultar la ventana de configuración.
@@ -33,6 +33,8 @@ import glfw
 
 from aurora_viewer.constants import (
     CURSOR_HIDE_SECONDS,
+    DEFAULT_COLOR_MATRIX,
+    DEFAULT_COLOR_RANGE,
     DOUBLE_CLICK_SECONDS,
     FRAME_WAIT_TIMEOUT,
     SCROLL_VOLUME_STEP,
@@ -71,6 +73,8 @@ class ViewerOptions:
     monitor: dict                   # Monitor de salida ({"left", "top", "width", "height"}).
     fullscreen: bool                # Iniciar en pantalla completa.
     audio_device_index: Optional[int] = None  # Índice de entrada de audio o None (sin audio).
+    color_range: str = DEFAULT_COLOR_RANGE
+    color_matrix: str = DEFAULT_COLOR_MATRIX
 
 
 @dataclass
@@ -181,7 +185,13 @@ class ViewerSession:
         self._init_opengl()
 
         # 7. Captura + bucle principal.
-        self.grabber = FrameGrabber(self.cap, opts.width, opts.height)
+        self.grabber = FrameGrabber(
+            self.cap,
+            opts.width,
+            opts.height,
+            color_range=opts.color_range,
+            color_matrix=opts.color_matrix,
+        )
         self.grabber.start()
         begin_high_resolution_timer()
 

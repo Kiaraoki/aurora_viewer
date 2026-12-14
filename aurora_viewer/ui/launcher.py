@@ -11,6 +11,10 @@ from tkinter import messagebox, ttk
 
 from aurora_viewer import settings
 from aurora_viewer.constants import (
+    COLOR_MATRIX_OPTIONS,
+    COLOR_RANGE_OPTIONS,
+    DEFAULT_COLOR_MATRIX,
+    DEFAULT_COLOR_RANGE,
     DEFAULT_FPS,
     DEFAULT_RESOLUTION,
     DEFAULT_SYNC,
@@ -25,6 +29,7 @@ from aurora_viewer.constants import (
 from aurora_viewer.core.audio import AudioState
 from aurora_viewer.core.devices import list_audio_devices, list_video_devices
 from aurora_viewer.system.win32 import list_monitors
+from aurora_viewer.ui.advanced_dialog import AdvancedOptionsDialog
 from aurora_viewer.viewer.session import LauncherHooks, ViewerOptions, ViewerSession
 
 # Ancho (en caracteres) de los menús de dispositivos.
@@ -47,6 +52,11 @@ class LauncherApp:
         self.root.title(LAUNCHER_TITLE)
         self.root.geometry(LAUNCHER_GEOMETRY)
         self.root.resizable(False, False)
+
+        # Variables de opciones avanzadas (editables en un diálogo aparte).
+        self.color_range_var = tk.StringVar(value=DEFAULT_COLOR_RANGE)
+        self.color_matrix_var = tk.StringVar(value=DEFAULT_COLOR_MATRIX)
+        self._advanced_dialog = None
 
         self._build_widgets()
         self.refresh_devices(reinit_audio=False)
@@ -109,6 +119,27 @@ class LauncherApp:
             btn_frame, text="Abrir Capturadora", command=self.launch_viewer, width=BUTTON_WIDTH
         ).pack(side=tk.LEFT, padx=5)
 
+        tk.Button(
+            root,
+            text="Opciones avanzadas...",
+            command=self.open_advanced_options,
+            relief=tk.FLAT,
+            bd=0,
+            fg="#0066cc",
+            activeforeground="#004c99",
+            cursor="hand2",
+        ).pack(pady=(4, 8))
+
+    def open_advanced_options(self):
+        """Abre (o enfoca si ya está abierto) el diálogo de opciones avanzadas."""
+        if self._advanced_dialog is not None and self._advanced_dialog.winfo_exists():
+            self._advanced_dialog.lift()
+            self._advanced_dialog.focus_force()
+            return
+        self._advanced_dialog = AdvancedOptionsDialog(
+            self.root, self.color_range_var, self.color_matrix_var
+        )
+
     # ------------------------------------------------------------------
     # Dispositivos
     # ------------------------------------------------------------------
@@ -143,6 +174,8 @@ class LauncherApp:
             "sync_mode": self.sync_combo.get(),
             "fullscreen": self.fs_var.get(),
             "volume": round(self.audio_state.volume, 3),
+            "color_range": self.color_range_var.get(),
+            "color_matrix": self.color_matrix_var.get(),
         }
         try:
             settings.save_settings(config)
@@ -173,6 +206,10 @@ class LauncherApp:
             self.fs_var.set(config["fullscreen"])
         if isinstance(config.get("volume"), (int, float)):
             self.audio_state.set_volume(config["volume"])
+        if config.get("color_range") in COLOR_RANGE_OPTIONS:
+            self.color_range_var.set(config["color_range"])
+        if config.get("color_matrix") in COLOR_MATRIX_OPTIONS:
+            self.color_matrix_var.set(config["color_matrix"])
 
     # ------------------------------------------------------------------
     # Visor
@@ -211,6 +248,8 @@ class LauncherApp:
             monitor=monitor,
             fullscreen=self.fs_var.get(),
             audio_device_index=audio_device_index,
+            color_range=self.color_range_var.get(),
+            color_matrix=self.color_matrix_var.get(),
         )
 
     def _make_hooks(self):

@@ -15,7 +15,7 @@ APP_VERSION = "1.0.0"
 # Título de la ventana de configuración (Tkinter).
 LAUNCHER_TITLE = APP_NAME
 # Tamaño fijo de la ventana de configuración.
-LAUNCHER_GEOMETRY = "380x430"
+LAUNCHER_GEOMETRY = "380x450"
 # Título de la ventana del visor (GLFW).
 VIEWER_WINDOW_TITLE = "Aurora's Viewer"
 
@@ -39,6 +39,25 @@ SYNC_OFF = "Desactivado (Latencia mínima)"
 SYNC_VSYNC = "VSync clásico"
 SYNC_OPTIONS = [SYNC_DWM_FAST, SYNC_OFF, SYNC_VSYNC]
 DEFAULT_SYNC = SYNC_DWM_FAST
+
+# ---------------------------------------------------------------------------
+# Color de entrada (Opciones avanzadas)
+# ---------------------------------------------------------------------------
+# Rango de cuantificación esperado en la señal YUY2 que entrega la capturadora:
+#   - Limitado (16-235): estándar de video HDMI en la mayoría de capturadoras y consolas.
+#   - Completo (0-255):  rango completo de PC / RGB sin compresión de niveles.
+COLOR_RANGE_LIMITED = "Limitado (16-235)"
+COLOR_RANGE_FULL = "Completo (0-255)"
+COLOR_RANGE_OPTIONS = [COLOR_RANGE_LIMITED, COLOR_RANGE_FULL]
+DEFAULT_COLOR_RANGE = COLOR_RANGE_LIMITED
+
+# Matriz de conversión YCbCr -> RGB:
+#   - BT.709 (HD): estándar para resoluciones HD/FHD (720p, 1080p, 1440p) por HDMI.
+#   - BT.601 (SD): estándar de video de definición estándar / JPEG.
+COLOR_MATRIX_BT709 = "BT.709 (HD)"
+COLOR_MATRIX_BT601 = "BT.601 (SD)"
+COLOR_MATRIX_OPTIONS = [COLOR_MATRIX_BT709, COLOR_MATRIX_BT601]
+DEFAULT_COLOR_MATRIX = COLOR_MATRIX_BT709
 
 # Texto de la opción "sin audio" en el menú de audio.
 NO_AUDIO_LABEL = "(Sin audio)"
